@@ -14,7 +14,7 @@
 | 要求 | 检查方式 |
 |---|---|
 | Windows 10 1803+ / Windows 11，64 位 | `winver` |
-| PowerShell 5.1 | `$PSVersionTable.PSVersion`（下限是 5.1） |
+| PowerShell 5.1 或 7.x | `$PSVersionTable.PSVersion`（下限是 5.1；`hkuvpn` 优先用最新的 `pwsh`） |
 | 仓库 | `git clone https://github.com/jialiangZ/hkuvpn.git $HOME\hkuvpn` |
 | OpenConnect + gost | `powershell -ExecutionPolicy Bypass -File $HOME\hkuvpn\windows\bin\get-tools.ps1` |
 

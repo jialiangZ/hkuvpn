@@ -17,7 +17,7 @@ inspects routes, logs, and state.
 | Requirement | How to check |
 |---|---|
 | Windows 10 1803+ / Windows 11, 64-bit | `winver` |
-| PowerShell 5.1 | `$PSVersionTable.PSVersion` (5.1 is the floor) |
+| PowerShell 5.1 or 7.x | `$PSVersionTable.PSVersion` (5.1 is the floor; `hkuvpn` prefers the newest `pwsh`) |
 | The repository | `git clone https://github.com/jialiangZ/hkuvpn.git $HOME\hkuvpn` |
 | OpenConnect + gost | `powershell -ExecutionPolicy Bypass -File $HOME\hkuvpn\windows\bin\get-tools.ps1` |
 

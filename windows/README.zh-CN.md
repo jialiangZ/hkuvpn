@@ -122,7 +122,9 @@ HKU_KEEPALIVE=600
 ## 环境要求
 
 - Windows 10 1803+ / Windows 11，64 位（系统自带 `curl.exe`）
-- PowerShell 5.1（系统自带）
+- PowerShell 5.1（系统自带）**或 PowerShell 7.x**。`hkuvpn` 会选用能找到的最新
+  `pwsh`（PATH → `%ProgramFiles%\PowerShell\7` → Store 别名），找不到才回退 5.1；
+  提权的 worker 与 watchdog 沿用同一个宿主。用 `HKUVPN_PS` 可指定具体宿主路径。
 - 管理员权限 —— 连接时 hkuvpn.ps1 会自动弹 UAC 提权（创建 wintun
   网卡和修改路由需要）。停止一个活跃会话**不需要** UAC：提权中的 worker
   会自己清理干净。

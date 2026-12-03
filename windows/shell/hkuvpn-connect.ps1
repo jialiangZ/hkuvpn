@@ -45,7 +45,15 @@ Remove-Item $doneFile -Force -ErrorAction SilentlyContinue
 # during the UAC prompt) from leftovers of an earlier one.
 $startMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 
-$null = Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @(
+# Same host that runs this script, so a machine on PowerShell 7 keeps using
+# it for the hidden watchdog too; Windows PowerShell 5.1 is the fallback.
+$watchdogHost = 'powershell.exe'
+try {
+    $ownHost = (Get-Process -Id $PID).Path
+    if ($ownHost -and (Test-Path -LiteralPath $ownHost)) { $watchdogHost = $ownHost }
+} catch {}
+
+$null = Start-Process -FilePath $watchdogHost -WindowStyle Hidden -ArgumentList @(
     '-NoProfile', '-ExecutionPolicy', 'Bypass',
     '-File', ('"{0}"' -f $watchdog),
     '-TermPid', $PID,

@@ -36,8 +36,8 @@ host routes through the physical NIC - so neither a proxy exported in the
 launching terminal nor a TUN client's default route can capture the
 connection to the gateway.
 
-Requires: Windows 10 1803+ (curl.exe), PowerShell 5.1, admin rights for
-connect/stop (self-elevates), tools installed by get-tools.ps1.
+Requires: Windows 10 1803+ (curl.exe), PowerShell 5.1 or 7.x, admin rights
+for connect/stop (self-elevates), tools installed by get-tools.ps1.
 #>
 
 # --- console / TLS setup ---------------------------------------------------
@@ -83,6 +83,16 @@ $Script:SessionStartUtc = $null
 # Lines still to drop from the log view (the two continuation lines of the
 # Wintun warning); see Test-LogLine.
 $Script:LogFilterSkip = 0
+
+# Host executable for everything this script starts (elevated worker,
+# detached worker, smart-mode relaunch). Using this script's own host keeps
+# a machine on its newest PowerShell end to end instead of dropping back to
+# Windows PowerShell 5.1; 5.1 is the fallback when the path is unreadable.
+$Script:PsExe = 'powershell.exe'
+try {
+    $ownHost = (Get-Process -Id $PID).Path
+    if ($ownHost -and (Test-Path -LiteralPath $ownHost)) { $Script:PsExe = $ownHost }
+} catch {}
 
 # Log hygiene: a log file never grows past $Script:MaxLogBytes, and a few
 # generations are kept so the runs before last can still be read.
@@ -157,10 +167,10 @@ function Invoke-RelaunchElevated {
     if ($Hidden) {
         # Used by --stop escalation: no console window should flash on the
         # user's screen; the UAC prompt itself is still shown.
-        Start-Process -FilePath 'powershell.exe' `
+        Start-Process -FilePath $Script:PsExe `
             -ArgumentList ($parts -join ' ') -Verb RunAs -WindowStyle Hidden | Out-Null
     } else {
-        Start-Process -FilePath 'powershell.exe' `
+        Start-Process -FilePath $Script:PsExe `
             -ArgumentList ($parts -join ' ') -Verb RunAs | Out-Null
     }
 }
@@ -1794,7 +1804,7 @@ function Start-DetachedWorker {
     param([string[]]$ForwardArgs)
     $parts = @('-NoProfile', '-ExecutionPolicy', 'Bypass',
                '-File', ('"{0}"' -f $PSCommandPath), '"--Worker"')
-    $proc = Start-Process -FilePath 'powershell.exe' `
+    $proc = Start-Process -FilePath $Script:PsExe `
         -ArgumentList ($parts -join ' ') -WindowStyle Hidden -PassThru
     return $proc
 }
@@ -1863,7 +1873,7 @@ function Invoke-TerminalConnect {
                     ('"{0}"' -f ([DateTimeOffset]$Script:SessionStartUtc).ToUnixTimeMilliseconds()))
     }
     try {
-        $null = Start-Process -FilePath 'powershell.exe' `
+        $null = Start-Process -FilePath $Script:PsExe `
             -ArgumentList ($parts -join ' ') -Verb RunAs -WindowStyle Hidden
     } catch {
         Write-Err ('Could not start the elevated worker: {0}' -f $_.Exception.Message)

@@ -187,7 +187,11 @@ in practice the pins are enough.
 ## Requirements
 
 - Windows 10 1803+ / Windows 11, 64-bit (`curl.exe` ships with the OS)
-- PowerShell 5.1 (built in)
+- PowerShell 5.1 (built in) **or PowerShell 7.x**. `hkuvpn` runs on the
+  newest `pwsh` it can find - PATH, then `%ProgramFiles%\PowerShell\7`, then
+  the Store alias - and falls back to 5.1; the elevated worker and the
+  watchdog use the same host. Set `HKUVPN_PS` to an explicit host path to
+  choose one yourself.
 - Administrator rights — hkuvpn.ps1 self-elevates with a UAC prompt for
   connect (the wintun adapter and route changes need it). Stopping a live
   session needs no UAC: the elevated worker tears itself down.

@@ -35,6 +35,15 @@ if (-not (Test-Path $script:Watchdog)) {
 $script:Passed = 0
 $script:Failed = 0
 
+# Run the helper processes on the same host as this suite (pwsh when the
+# suite is started with it), so the tested configuration matches the real
+# one; 5.1 is the fallback.
+$script:PsExe = 'powershell.exe'
+try {
+    $ownHost = (Get-Process -Id $PID).Path
+    if ($ownHost -and (Test-Path -LiteralPath $ownHost)) { $script:PsExe = $ownHost }
+} catch {}
+
 function Write-Case {
     param([string]$Name, [bool]$Ok, [string]$Detail)
     if ($Ok) {
@@ -55,14 +64,14 @@ function New-CaseDir {
 function Start-FakeConsole {
     # Any long-lived process will do; the watchdog only asks whether the pid
     # still exists.
-    return Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -PassThru -ArgumentList @(
+    return Start-Process -FilePath $script:PsExe -WindowStyle Hidden -PassThru -ArgumentList @(
         '-NoProfile', '-Command', 'Start-Sleep -Seconds 60'
     )
 }
 
 function Start-Watchdog {
     param([string]$Dir, [int]$TermPid, [datetime]$Start)
-    return Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -PassThru -ArgumentList @(
+    return Start-Process -FilePath $script:PsExe -WindowStyle Hidden -PassThru -ArgumentList @(
         '-NoProfile', '-ExecutionPolicy', 'Bypass',
         '-File', ('"{0}"' -f $script:Watchdog),
         '-TermPid', $TermPid,
