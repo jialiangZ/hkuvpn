@@ -1778,7 +1778,10 @@ function Test-WorkerAlive {
     $wpid = Read-PidValue 'WORKER'
     if ($wpid -le 0) { return $false }
     $p = Get-Process -Id $wpid -ErrorAction SilentlyContinue
-    return ($null -ne $p -and $p.ProcessName -match 'powershell')
+    # The worker inherits the launcher's host, so it can be pwsh (PowerShell
+    # 7) or powershell (5.1). Matching only "powershell" made the MFA code
+    # look undeliverable on a 7.x machine even though the worker was alive.
+    return ($null -ne $p -and $p.ProcessName -match '^(pwsh|powershell)')
 }
 
 function Invoke-ReapOrphanGost {
@@ -1918,7 +1921,13 @@ function Invoke-TerminalConnect {
                     try { Set-Content -Path $Script:StopFlagFile -Value 'stop' -NoNewline } catch {}
                     return 1
                 }
-                $null = Send-MfaCode $code
+                if ((Send-MfaCode $code) -ne 0) {
+                    # Do not claim success when the code never reached the
+                    # worker: the caller would wait out the 180 s timeout.
+                    Write-Err 'The worker did not accept the code; stopping this attempt.'
+                    try { Set-Content -Path $Script:StopFlagFile -Value 'stop' -NoNewline } catch {}
+                    return 1
+                }
                 Write-Info 'Code delivered; waiting for the tunnel...'
             }
         }
